@@ -8,11 +8,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg-gradient: linear-gradient(135deg, #0b132b 0%, #1c2541 45%, #274c77 100%);
-      --glass: rgba(255, 255, 255, 0.08);
-      --glass-border: rgba(255, 255, 255, 0.16);
-      --text-main: #f8fafc;
-      --text-muted: #cbd5e1;
+      --glass: rgba(15, 23, 42, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text-main: #ffffff;
+      --text-muted: #e2e8f0;
       --accent: #38bdf8;
     }
 
@@ -20,13 +19,48 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-gradient);
+      /* Default pleasant coastal sky; JS updates this dynamically based on live weather */
+      background: linear-gradient(160deg, #0284c7 0%, #0369a1 45%, #1e3a8a 100%);
       color: var(--text-main);
       min-height: 100vh;
-      padding: 24px 16px 48px;
+      padding: 24px 16px 64px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 1s ease;
+    }
+
+    /* Scenic Al Khobar Corniche & Water Tower Silhouette Backdrop */
+    .scenery-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .sun-glow {
+      position: absolute;
+      top: -80px;
+      right: 8%;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(253, 224, 71, 0.35) 0%, rgba(253, 224, 71, 0) 70%);
+      filter: blur(20px);
+    }
+
+    .horizon-waves {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 220px;
+      opacity: 0.35;
     }
 
     .container {
+      position: relative;
+      z-index: 1;
       max-width: 1120px;
       margin: 0 auto;
       display: grid;
@@ -35,12 +69,12 @@
 
     .glass-card {
       background: var(--glass);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--glass-border);
       border-radius: 22px;
       padding: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
 
     /* Header / Hero */
@@ -55,10 +89,10 @@
     .location-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.85rem;
-      color: var(--accent);
-      font-weight: 600;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #7dd3fc;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       margin-bottom: 6px;
@@ -67,12 +101,12 @@
     .live-dot {
       width: 8px;
       height: 8px;
-      background: #22c55e;
+      background: #4ade80;
       border-radius: 50%;
-      box-shadow: 0 0 8px #22c55e;
+      box-shadow: 0 0 10px #4ade80;
     }
 
-    .hero h1 { font-size: 2.2rem; font-weight: 700; }
+    .hero h1 { font-size: 2.2rem; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,0.25); }
     .hero-sub { color: var(--text-muted); font-size: 0.95rem; margin-top: 4px; }
 
     .temp-display {
@@ -81,9 +115,9 @@
       gap: 16px;
     }
 
-    .big-icon { font-size: 3.6rem; }
-    .big-temp { font-size: 4rem; font-weight: 300; line-height: 1; }
-    .condition-text { font-size: 1.1rem; font-weight: 500; color: var(--text-muted); }
+    .big-icon { font-size: 3.8rem; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.25)); }
+    .big-temp { font-size: 4.2rem; font-weight: 300; line-height: 1; }
+    .condition-text { font-size: 1.15rem; font-weight: 500; color: var(--text-muted); }
 
     /* Alerts Banner */
     .alert-box {
@@ -93,10 +127,11 @@
       padding: 14px 18px;
       border-radius: 16px;
       font-size: 0.95rem;
+      backdrop-filter: blur(14px);
     }
-    .alert-safe { background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.4); }
-    .alert-warning { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); }
-    .alert-danger { background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(239, 68, 68, 0.55); }
+    .alert-safe { background: rgba(22, 163, 74, 0.35); border: 1px solid rgba(74, 222, 128, 0.5); }
+    .alert-warning { background: rgba(217, 119, 6, 0.42); border: 1px solid rgba(251, 191, 36, 0.6); }
+    .alert-danger { background: rgba(220, 38, 38, 0.45); border: 1px solid rgba(248, 113, 113, 0.65); }
 
     /* Main 2-Column Layout */
     .main-grid {
@@ -115,13 +150,13 @@
       letter-spacing: 0.08em;
       color: var(--text-muted);
       margin-bottom: 14px;
-      font-weight: 600;
+      font-weight: 700;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    /* Radar Map */
+    /* Satellite & Radar Map */
     #radar-map {
       height: 330px;
       width: 100%;
@@ -141,24 +176,26 @@
     }
 
     .radar-btn {
-      background: rgba(56, 189, 248, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.28);
+      border: 1px solid rgba(125, 211, 252, 0.6);
       color: #fff;
-      padding: 5px 12px;
+      padding: 5px 14px;
       border-radius: 99px;
       cursor: pointer;
       font-size: 0.8rem;
+      font-weight: 600;
     }
+    .radar-btn:hover { background: rgba(56, 189, 248, 0.45); }
 
     /* 7-Day Forecast */
     .forecast-list { display: flex; flex-direction: column; gap: 10px; }
 
     .forecast-row {
       display: grid;
-      grid-template-columns: 1.1fr 0.6fr 0.8fr 1.2fr;
+      grid-template-columns: 1.15fr 0.55fr 0.8fr 1.2fr;
       align-items: center;
       padding: 10px 12px;
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       font-size: 0.95rem;
     }
@@ -173,7 +210,7 @@
     .temp-bar {
       height: 6px;
       width: 60px;
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.2);
       border-radius: 99px;
       overflow: hidden;
     }
@@ -192,15 +229,17 @@
     }
 
     .metric-card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
       padding: 16px;
     }
 
-    .metric-label { font-size: 0.8rem; color: var(--text-muted); }
-    .metric-val { font-size: 1.6rem; font-weight: 700; margin: 6px 0 2px; }
-    .metric-note { font-size: 0.8rem; color: var(--accent); }
+    .metric-label { font-size: 0.82rem; color: var(--text-muted); }
+    .metric-val { font-size: 1.65rem; font-weight: 700; margin: 6px 0 2px; }
+    .metric-note { font-size: 0.8rem; color: #7dd3fc; }
 
     /* Things To Do Today */
     .activities-grid {
@@ -210,8 +249,8 @@
     }
 
     .activity-card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 16px;
       padding: 16px;
       display: flex;
@@ -225,15 +264,25 @@
     .activity-tag {
       display: inline-block;
       font-size: 0.75rem;
-      background: rgba(56, 189, 248, 0.2);
-      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
       padding: 3px 10px;
       border-radius: 99px;
-      font-weight: 500;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
+  <!-- Dynamic Atmospheric & Arabian Gulf Waterfront Scenery -->
+  <div class="scenery-backdrop">
+    <div class="sun-glow" id="sun-glow"></div>
+    <svg class="horizon-waves" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <!-- Stylized Al Khobar Water Tower & Corniche Skyline Silhouette -->
+      <path fill="#091526" d="M0,240 L180,240 L180,210 L210,210 L210,240 L340,240 L345,165 L335,155 L350,115 L365,155 L355,165 L360,240 L520,240 L520,195 L560,195 L560,240 L900,240 L900,205 L945,205 L945,240 L1440,240 L1440,320 L0,320 Z"></path>
+      <path fill="#020617" fill-opacity="0.65" d="M0,265 C360,245 720,285 1080,260 C1260,248 1380,260 1440,265 L1440,320 L0,320 Z"></path>
+    </svg>
+  </div>
+
   <div class="container">
     <!-- Hero Header -->
     <div class="glass-card hero">
@@ -243,7 +292,7 @@
         <div class="hero-sub" id="updated-time">Connecting to Supabase Edge Function...</div>
       </div>
       <div class="temp-display">
-        <div class="big-icon" id="hero-icon">☀️</div>
+        <div class="big-icon" id="hero-icon">⛅</div>
         <div>
           <div class="big-temp" id="hero-temp">--°</div>
           <div class="condition-text" id="hero-cond">Loading...</div>
@@ -254,17 +303,17 @@
     <!-- Warnings Banner -->
     <div id="warnings-container"></div>
 
-    <!-- Radar Map + 7-Day Forecast -->
+    <!-- Satellite Radar Map + 7-Day Forecast -->
     <div class="main-grid">
       <div class="glass-card">
         <div class="section-title">
-          <span>🛰️ Live Precipitation & Cloud Radar</span>
+          <span>🛰️ Live Satellite & Precipitation Radar</span>
           <button class="radar-btn" id="toggle-radar">Animate Radar</button>
         </div>
         <div id="radar-map"></div>
         <div class="radar-footer">
-          <span id="radar-timestamp">Radar overlay: Loading...</span>
-          <span>Radar data by <a href="https://www.rainviewer.com" target="_blank" style="color:#7dd3fc;">RainViewer</a></span>
+          <span id="radar-timestamp">Satellite View: Al Khobar & Arabian Gulf</span>
+          <span>Imagery: Esri • Radar: RainViewer</span>
         </div>
       </div>
 
@@ -314,11 +363,20 @@
     // PASTE YOUR SUPABASE EDGE FUNCTION URL BELOW
     const HELPER_URL = "https://jovvxeadxzqlyuugcvgi.supabase.co/functions/v1/swift-endpoint";
 
-    // 1. Initialize Interactive Radar Map centered on Al Khobar
-    const map = L.map("radar-map").setView([26.2794, 50.2083], 8);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-    }).addTo(map);
+    // 1. Initialize Satellite Map centered on Al Khobar & King Fahd Causeway (Zoom 7 works cleanly with free radar!)
+    const map = L.map("radar-map", { maxZoom: 12 }).setView([26.2794, 50.25], 7);
+
+    // Free Esri World Imagery Satellite Layer (No API key required!)
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Tiles &copy; Esri" }
+    ).addTo(map);
+
+    // Subtle city/road labels overlay so Khobar, Dhahran, Dammam & Bahrain are labeled
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      { opacity: 0.85 }
+    ).addTo(map);
 
     L.circleMarker([26.2794, 50.2083], {
       radius: 7,
@@ -340,9 +398,10 @@
         radarFrames = data.radar.past.slice(-5);
 
         radarFrames.forEach((frame) => {
+          // maxNativeZoom: 6 prevents "Zoom Level Not Supported" tiles when zooming in!
           const layer = L.tileLayer(
-            `${data.host}${frame.path}/512/{z}/{x}/{y}/2/1_1.png`,
-            { opacity: 0, zIndex: 10 }
+            `${data.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,
+            { opacity: 0, zIndex: 10, maxNativeZoom: 6 }
           );
           layer.addTo(map);
           radarLayers.push(layer);
@@ -350,7 +409,7 @@
 
         showRadarFrame(radarLayers.length - 1);
       } catch (e) {
-        document.getElementById("radar-timestamp").textContent = "Radar tiles unavailable";
+        document.getElementById("radar-timestamp").textContent = "Satellite view active";
       }
     }
 
@@ -359,7 +418,7 @@
       currentFrame = idx;
       const ts = new Date(radarFrames[idx].time * 1000);
       document.getElementById("radar-timestamp").textContent =
-        `Radar frame: ${ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+        `Radar overlay: ${ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     }
 
     document.getElementById("toggle-radar").addEventListener("click", (e) => {
@@ -375,11 +434,37 @@
       }
     });
 
-    // 2. Load Weather, Forecast, Warnings & Activities from Supabase Helper
+    // 2. Match Page Sky Theme to Khobar's Live Weather & Time of Day
+    function applyWeatherTheme(condition, temp, aqi) {
+      const hour = new Date().getHours();
+      const isNight = hour >= 19 || hour <= 5;
+      const glow = document.getElementById("sun-glow");
+
+      if (isNight) {
+        document.body.style.background = "linear-gradient(160deg, #090d16 0%, #111827 50%, #1e1b4b 100%)";
+        glow.style.background = "radial-gradient(circle, rgba(148, 163, 184, 0.22) 0%, transparent 70%)";
+      } else if (condition.includes("Rain") || condition.includes("Thunder")) {
+        document.body.style.background = "linear-gradient(160deg, #1e293b 0%, #334155 50%, #0f172a 100%)";
+        glow.style.opacity = "0";
+      } else if (aqi >= 110 || temp >= 36) {
+        // Warm desert sun / golden dust sky
+        document.body.style.background = "linear-gradient(160deg, #b45309 0%, #d97706 45%, #1e3a8a 100%)";
+      } else if (condition.includes("Cloudy")) {
+        // Soft coastal partly-cloudy blue
+        document.body.style.background = "linear-gradient(160deg, #2563eb 0%, #475569 55%, #1e293b 100%)";
+      } else {
+        // Crisp sunny Arabian Gulf sky
+        document.body.style.background = "linear-gradient(160deg, #0284c7 0%, #0ea5e9 45%, #1d4ed8 100%)";
+      }
+    }
+
+    // 3. Load Weather, Forecast, Warnings & Activities from Supabase Helper
     async function loadDashboard() {
       try {
         const res = await fetch(HELPER_URL);
         const data = await res.json();
+
+        applyWeatherTheme(data.current.condition, data.current.temp, data.current.aqi);
 
         document.getElementById("updated-time").textContent =
           `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} AST • Powered by Supabase Edge Function`;
@@ -405,7 +490,7 @@
               <div style="font-size:1.4rem;">${w.level === "safe" ? "✅" : "⚠️"}</div>
               <div>
                 <strong>${w.title}</strong>
-                <div style="font-size:0.85rem; color:#e2e8f0; margin-top:2px;">${w.detail}</div>
+                <div style="font-size:0.85rem; color:#f1f5f9; margin-top:2px;">${w.detail}</div>
               </div>
             </div>`
           )
@@ -422,9 +507,9 @@
               <div class="forecast-row">
                 <strong>${dayName}</strong>
                 <span style="font-size:1.25rem;">${day.icon}</span>
-                <span style="color:#7dd3fc; font-size:0.82rem;">💧 ${day.rainChance}%</span>
+                <span style="color:#bae6fd; font-size:0.82rem;">💧 ${day.rainChance}%</span>
                 <div class="temp-bar-wrap">
-                  <span style="color:#94a3b8;">${day.low}°</span>
+                  <span style="color:#cbd5e1;">${day.low}°</span>
                   <div class="temp-bar"><div class="temp-bar-fill" style="width:${barWidth}%"></div></div>
                   <strong>${day.high}°</strong>
                 </div>
