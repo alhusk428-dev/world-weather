@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Al Khobar Live Weather</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .stat {
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 10px;
+    }
+    .label { font-size: 0.8rem; color: #94a3b8; }
+    .value { font-size: 1.4rem; font-weight: bold; margin-top: 4px; }
+    .advice {
+      background: #0284c7;
+      padding: 14px;
+      border-radius: 10px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Al Khobar Live Weather</h1>
+    <div id="status">Loading live data...</div>
+    <div class="grid" id="weather-grid" style="display: none;">
+      <div class="stat">
+        <div class="label">Temperature</div>
+        <div class="value" id="temp">--</div>
+      </div>
+      <div class="stat">
+        <div class="label">Feels Like</div>
+        <div class="value" id="feels-like">--</div>
+      </div>
+      <div class="stat">
+        <div class="label">Humidity</div>
+        <div class="value" id="humidity">--</div>
+      </div>
+      <div class="stat">
+        <div class="label">Wind Speed</div>
+        <div class="value" id="wind">--</div>
+      </div>
+    </div>
+    <div class="advice" id="advice" style="display: none;"></div>
+  </div>
+
+  <script>
+    // PASTE YOUR SUPABASE EDGE FUNCTION URL BELOW
+    const HELPER_URL = "PASTE_YOUR_SUPABASE_URL_HERE";
+
+    async function loadWeather() {
+      try {
+        const res = await fetch(HELPER_URL);
+        const data = await res.json();
+
+        document.getElementById("status").style.display = "none";
+        document.getElementById("weather-grid").style.display = "grid";
+        document.getElementById("advice").style.display = "block";
+
+        document.getElementById("temp").textContent = `${data.temp}°C`;
+        document.getElementById("feels-like").textContent = `${data.feelsLike}°C`;
+        document.getElementById("humidity").textContent = `${data.humidity}%`;
+        document.getElementById("wind").textContent = `${data.wind} km/h`;
+        document.getElementById("advice").textContent = data.advice;
+      } catch (err) {
+        document.getElementById("status").textContent = "Error loading weather data.";
+        console.error(err);
+      }
+    }
+
+    loadWeather();
+  </script>
+</body>
+</html>
