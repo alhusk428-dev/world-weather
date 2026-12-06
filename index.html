@@ -3,97 +3,458 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Al Khobar Live Weather</title>
+  <title>Al Khobar Live Weather & Radar</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b132b 0%, #1c2541 45%, #274c77 100%);
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      justify-content: center;
-      padding: 40px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
     }
-    .card {
-      background: #1e293b;
-      border-radius: 16px;
-      padding: 28px;
-      max-width: 440px;
-      width: 100%;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-    }
-    h1 { margin-top: 0; font-size: 1.5rem; }
-    .grid {
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin: 20px 0;
+      gap: 20px;
     }
-    .stat {
-      background: #0f172a;
-      padding: 14px;
-      border-radius: 10px;
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
     }
-    .label { font-size: 0.8rem; color: #94a3b8; }
-    .value { font-size: 1.4rem; font-weight: bold; margin-top: 4px; }
-    .advice {
-      background: #0284c7;
-      padding: 14px;
-      border-radius: 10px;
+
+    /* Header / Hero */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .location-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .hero h1 { font-size: 2.2rem; font-weight: 700; }
+    .hero-sub { color: var(--text-muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .temp-display {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .big-icon { font-size: 3.6rem; }
+    .big-temp { font-size: 4rem; font-weight: 300; line-height: 1; }
+    .condition-text { font-size: 1.1rem; font-weight: 500; color: var(--text-muted); }
+
+    /* Alerts Banner */
+    .alert-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 0.95rem;
+    }
+    .alert-safe { background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.4); }
+    .alert-warning { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); }
+    .alert-danger { background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(239, 68, 68, 0.55); }
+
+    /* Main 2-Column Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Radar Map */
+    #radar-map {
+      height: 330px;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      z-index: 1;
+    }
+
+    .radar-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .radar-btn {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 99px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    /* 7-Day Forecast */
+    .forecast-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .forecast-row {
+      display: grid;
+      grid-template-columns: 1.1fr 0.6fr 0.8fr 1.2fr;
+      align-items: center;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      font-size: 0.95rem;
+    }
+
+    .temp-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .temp-bar {
+      height: 6px;
+      width: 60px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .temp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #fb923c);
+      border-radius: 99px;
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+    }
+
+    .metric-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .metric-label { font-size: 0.8rem; color: var(--text-muted); }
+    .metric-val { font-size: 1.6rem; font-weight: 700; margin: 6px 0 2px; }
+    .metric-note { font-size: 0.8rem; color: var(--accent); }
+
+    /* Things To Do Today */
+    .activities-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .activity-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .activity-icon { font-size: 1.8rem; }
+    .activity-title { font-weight: 600; font-size: 1rem; margin-bottom: 3px; }
+    .activity-place { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; }
+    .activity-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      padding: 3px 10px;
+      border-radius: 99px;
       font-weight: 500;
-      line-height: 1.4;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Al Khobar Live Weather</h1>
-    <div id="status">Loading live data...</div>
-    <div class="grid" id="weather-grid" style="display: none;">
-      <div class="stat">
-        <div class="label">Temperature</div>
-        <div class="value" id="temp">--</div>
+  <div class="container">
+    <!-- Hero Header -->
+    <div class="glass-card hero">
+      <div>
+        <div class="location-badge"><span class="live-dot"></span> Live Satellite & Station Data</div>
+        <h1>Al Khobar, Saudi Arabia</h1>
+        <div class="hero-sub" id="updated-time">Connecting to Supabase Edge Function...</div>
       </div>
-      <div class="stat">
-        <div class="label">Feels Like</div>
-        <div class="value" id="feels-like">--</div>
-      </div>
-      <div class="stat">
-        <div class="label">Humidity</div>
-        <div class="value" id="humidity">--</div>
-      </div>
-      <div class="stat">
-        <div class="label">Wind Speed</div>
-        <div class="value" id="wind">--</div>
+      <div class="temp-display">
+        <div class="big-icon" id="hero-icon">☀️</div>
+        <div>
+          <div class="big-temp" id="hero-temp">--°</div>
+          <div class="condition-text" id="hero-cond">Loading...</div>
+        </div>
       </div>
     </div>
-    <div class="advice" id="advice" style="display: none;"></div>
+
+    <!-- Warnings Banner -->
+    <div id="warnings-container"></div>
+
+    <!-- Radar Map + 7-Day Forecast -->
+    <div class="main-grid">
+      <div class="glass-card">
+        <div class="section-title">
+          <span>🛰️ Live Precipitation & Cloud Radar</span>
+          <button class="radar-btn" id="toggle-radar">Animate Radar</button>
+        </div>
+        <div id="radar-map"></div>
+        <div class="radar-footer">
+          <span id="radar-timestamp">Radar overlay: Loading...</span>
+          <span>Radar data by <a href="https://www.rainviewer.com" target="_blank" style="color:#7dd3fc;">RainViewer</a></span>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-title">📅 7-Day Khobar Forecast</div>
+        <div class="forecast-list" id="forecast-list"></div>
+      </div>
+    </div>
+
+    <!-- Detailed Live Metrics -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">🌡️ Feels Like</div>
+        <div class="metric-val" id="m-feels">--°C</div>
+        <div class="metric-note" id="m-feels-note">Thermal comfort</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">💧 Humidity</div>
+        <div class="metric-val" id="m-humidity">--%</div>
+        <div class="metric-note">Arabian Gulf moisture</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">💨 Wind Speed</div>
+        <div class="metric-val" id="m-wind">-- km/h</div>
+        <div class="metric-note">Surface breeze</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">😷 Air Quality (US AQI)</div>
+        <div class="metric-val" id="m-aqi">--</div>
+        <div class="metric-note" id="m-aqi-note">Dust & particulate index</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">☀️ UV Index</div>
+        <div class="metric-val" id="m-uv">--</div>
+        <div class="metric-note">Solar radiation</div>
+      </div>
+    </div>
+
+    <!-- Things To Do Today -->
+    <div class="glass-card">
+      <div class="section-title">✨ Recommended Things To Do in Khobar Today</div>
+      <div class="activities-grid" id="activities-grid"></div>
+    </div>
   </div>
 
   <script>
     // PASTE YOUR SUPABASE EDGE FUNCTION URL BELOW
-    const HELPER_URL = "https://jovvxeadxzqlyuugcvgi.supabase.co/functions/v1/swift-endpoint";
+    const HELPER_URL = "PASTE_YOUR_SUPABASE_URL_HERE";
 
-    async function loadWeather() {
+    // 1. Initialize Interactive Radar Map centered on Al Khobar
+    const map = L.map("radar-map").setView([26.2794, 50.2083], 8);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+    }).addTo(map);
+
+    L.circleMarker([26.2794, 50.2083], {
+      radius: 7,
+      fillColor: "#38bdf8",
+      color: "#fff",
+      weight: 2,
+      fillOpacity: 1,
+    }).addTo(map).bindPopup("<b>Al Khobar</b><br>Live Weather Station");
+
+    let radarFrames = [];
+    let radarLayers = [];
+    let currentFrame = 0;
+    let animTimer = null;
+
+    async function loadRadar() {
+      try {
+        const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+        const data = await res.json();
+        radarFrames = data.radar.past.slice(-5);
+
+        radarFrames.forEach((frame) => {
+          const layer = L.tileLayer(
+            `${data.host}${frame.path}/512/{z}/{x}/{y}/2/1_1.png`,
+            { opacity: 0, zIndex: 10 }
+          );
+          layer.addTo(map);
+          radarLayers.push(layer);
+        });
+
+        showRadarFrame(radarLayers.length - 1);
+      } catch (e) {
+        document.getElementById("radar-timestamp").textContent = "Radar tiles unavailable";
+      }
+    }
+
+    function showRadarFrame(idx) {
+      radarLayers.forEach((l, i) => l.setOpacity(i === idx ? 0.65 : 0));
+      currentFrame = idx;
+      const ts = new Date(radarFrames[idx].time * 1000);
+      document.getElementById("radar-timestamp").textContent =
+        `Radar frame: ${ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    document.getElementById("toggle-radar").addEventListener("click", (e) => {
+      if (animTimer) {
+        clearInterval(animTimer);
+        animTimer = null;
+        e.target.textContent = "Animate Radar";
+      } else {
+        e.target.textContent = "Pause Radar";
+        animTimer = setInterval(() => {
+          showRadarFrame((currentFrame + 1) % radarLayers.length);
+        }, 700);
+      }
+    });
+
+    // 2. Load Weather, Forecast, Warnings & Activities from Supabase Helper
+    async function loadDashboard() {
       try {
         const res = await fetch(HELPER_URL);
         const data = await res.json();
 
-        document.getElementById("status").style.display = "none";
-        document.getElementById("weather-grid").style.display = "grid";
-        document.getElementById("advice").style.display = "block";
+        document.getElementById("updated-time").textContent =
+          `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} AST • Powered by Supabase Edge Function`;
+        document.getElementById("hero-icon").textContent = data.current.icon;
+        document.getElementById("hero-temp").textContent = `${Math.round(data.current.temp)}°`;
+        document.getElementById("hero-cond").textContent = data.current.condition;
 
-        document.getElementById("temp").textContent = `${data.temp}°C`;
-        document.getElementById("feels-like").textContent = `${data.feelsLike}°C`;
-        document.getElementById("humidity").textContent = `${data.humidity}%`;
-        document.getElementById("wind").textContent = `${data.wind} km/h`;
-        document.getElementById("advice").textContent = data.advice;
+        // Metrics
+        document.getElementById("m-feels").textContent = `${data.current.feelsLike}°C`;
+        document.getElementById("m-humidity").textContent = `${data.current.humidity}%`;
+        document.getElementById("m-wind").textContent = `${data.current.wind} km/h`;
+        document.getElementById("m-aqi").textContent = data.current.aqi;
+        document.getElementById("m-aqi-note").textContent =
+          data.current.aqi <= 50 ? "Good air quality" : data.current.aqi <= 100 ? "Moderate" : "High dust/particulates";
+        document.getElementById("m-uv").textContent = data.current.uv;
+
+        // Warnings
+        const warnBox = document.getElementById("warnings-container");
+        warnBox.innerHTML = data.warnings
+          .map(
+            (w) => `
+            <div class="alert-box alert-${w.level}">
+              <div style="font-size:1.4rem;">${w.level === "safe" ? "✅" : "⚠️"}</div>
+              <div>
+                <strong>${w.title}</strong>
+                <div style="font-size:0.85rem; color:#e2e8f0; margin-top:2px;">${w.detail}</div>
+              </div>
+            </div>`
+          )
+          .join("");
+
+        // 7-Day Forecast
+        const forecastEl = document.getElementById("forecast-list");
+        forecastEl.innerHTML = data.forecast
+          .map((day, idx) => {
+            const d = new Date(day.date + "T12:00:00");
+            const dayName = idx === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+            const barWidth = Math.min(100, Math.max(25, (day.high - 10) * 2.5));
+            return `
+              <div class="forecast-row">
+                <strong>${dayName}</strong>
+                <span style="font-size:1.25rem;">${day.icon}</span>
+                <span style="color:#7dd3fc; font-size:0.82rem;">💧 ${day.rainChance}%</span>
+                <div class="temp-bar-wrap">
+                  <span style="color:#94a3b8;">${day.low}°</span>
+                  <div class="temp-bar"><div class="temp-bar-fill" style="width:${barWidth}%"></div></div>
+                  <strong>${day.high}°</strong>
+                </div>
+              </div>`;
+          })
+          .join("");
+
+        // Activities
+        const actEl = document.getElementById("activities-grid");
+        actEl.innerHTML = data.activities
+          .map(
+            (a) => `
+            <div class="activity-card">
+              <div class="activity-icon">${a.icon}</div>
+              <div>
+                <div class="activity-title">${a.title}</div>
+                <div class="activity-place">📍 ${a.place}</div>
+                <span class="activity-tag">${a.tag}</span>
+              </div>
+            </div>`
+          )
+          .join("");
       } catch (err) {
-        document.getElementById("status").textContent = "Error loading weather data.";
+        document.getElementById("updated-time").textContent = "Error connecting to Supabase helper.";
         console.error(err);
       }
     }
 
-    loadWeather();
+    loadRadar();
+    loadDashboard();
   </script>
 </body>
 </html>
